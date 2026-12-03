@@ -36,15 +36,14 @@ const dayEmojis = ['👋', '🎯', '🐐', '🥪', '✨', '🏆', '🏠'];
 function dayNum(iso: string) {
   return iso.slice(8, 10).replace(/^0/, '');
 }
+const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'Europe/London' });
+const weekdayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'Europe/London' });
+
 function monthShort(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'Europe/London' }).format(
-    new Date(iso + 'T12:00:00Z')
-  );
+  return monthFmt.format(new Date(iso + 'T12:00:00Z'));
 }
 function weekdayLong(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'Europe/London' }).format(
-    new Date(iso + 'T12:00:00Z')
-  );
+  return weekdayFmt.format(new Date(iso + 'T12:00:00Z'));
 }
 
 function Kicker({ children, className = '' }: { children: React.ReactNode; className?: string }) {

@@ -137,6 +137,13 @@ function migrate(db: Database.Database) {
       active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    -- Indexes for the hot lookups (per-session booked counts on the home page,
+    -- collectors per booking, reminder dedupe, magic-link rate limit)
+    CREATE INDEX IF NOT EXISTS idx_booking_days_session ON booking_days (session_id);
+    CREATE INDEX IF NOT EXISTS idx_booking_collectors_booking ON booking_collectors (booking_id);
+    CREATE INDEX IF NOT EXISTS idx_emails_booking ON emails (booking_id);
+    CREATE INDEX IF NOT EXISTS idx_magic_links_email ON magic_links (email, created_at);
   `);
 
   // Lightweight migrations for databases created before these columns
@@ -251,35 +258,38 @@ export function listSessions(opts: { upcomingOnly?: boolean; activeOnly?: boolea
   return db.prepare(sql).all(...params) as SessionRow[];
 }
 
+// Formatters are built once — constructing Intl.DateTimeFormat is relatively costly
+const todayFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/London',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const longFmt = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/London',
+});
+const shortFmt = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Europe/London',
+});
+
 /** Today's date in the club's timezone (Europe/London), as YYYY-MM-DD. */
 export function todayISO(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/London',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
+  return todayFmt.format(new Date());
 }
 
 export function formatDateLong(iso: string): string {
-  const d = new Date(iso + 'T12:00:00Z');
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Europe/London',
-  }).format(d);
+  return longFmt.format(new Date(iso + 'T12:00:00Z'));
 }
 
 export function formatDateShort(iso: string): string {
-  const d = new Date(iso + 'T12:00:00Z');
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Europe/London',
-  }).format(d);
+  return shortFmt.format(new Date(iso + 'T12:00:00Z'));
 }
 
 export function makeRef(): string {
