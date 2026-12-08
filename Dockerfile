@@ -17,7 +17,10 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV CHIPMUNKS_DATA_DIR=/var/data
 RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
-COPY --from=build /app ./
-RUN mkdir -p /var/data
+COPY --from=build --chown=node:node /app ./
+RUN mkdir -p /var/data && chown -R node:node /var/data
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 EXPOSE 3000
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["npm", "start"]
