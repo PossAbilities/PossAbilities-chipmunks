@@ -15,6 +15,13 @@ export async function register(): Promise<void> {
     } catch (e) {
       console.error('[startup] database warm-up failed:', (e as Error)?.message ?? e);
     }
+    // Delete bookings 12 months after the last club day (data retention rule).
+    try {
+      const { startRetention } = await import('@/lib/retention');
+      startRetention();
+    } catch (e) {
+      console.error('[startup] retention job failed to start:', (e as Error)?.message ?? e);
+    }
     const { startHubAgent } = await import('@/lib/hub-agent');
     startHubAgent();
   }
