@@ -46,7 +46,14 @@ jobs:
       # a throwaway container with no network hands any data files still owned
       # by root (from when the image ran as root) over to that user. It only
       # touches files that need it, so after the first deploy it does nothing.
+      #
+      # The image reference is resolved from `docker compose config --images`
+      # right after building, rather than hardcoded — the compose file that
+      # actually runs on the VPS lives at /opt/chipmunks (one level up from
+      # where this step extracts the code) and isn't shipped by this workflow,
+      # so it can't be assumed to tag the image the same way this repo's own
+      # docker-compose.yml does.
       - name: Rebuild and restart on the VPS
         run: |
           ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            "rm -rf /opt/chipmunks/app && mkdir -p /opt/chipmunks/app && tar xzf ~/app.tar.gz -C /opt/chipmunks/app && cd /opt/chipmunks && docker compose build chipmunks && docker run --rm --network none --user 0:0 -v ryan-cloud-chipmunks_chipmunks_data:/var/data ryan-cloud-chipmunks:latest find /var/data ! -user 1000 -exec chown -h 1000:1000 {} + && docker compose up -d chipmunks && docker compose ps"
+            "rm -rf /opt/chipmunks/app && mkdir -p /opt/chipmunks/app && tar xzf ~/app.tar.gz -C /opt/chipmunks/app && cd /opt/chipmunks && docker compose build chipmunks && docker run --rm --network none --user 0:0 -v ryan-cloud-chipmunks_chipmunks_data:/var/data \$(docker compose config --images chipmunks) find /var/data ! -user 1000 -exec chown -h 1000:1000 {} + && docker compose up -d chipmunks && docker compose ps"
