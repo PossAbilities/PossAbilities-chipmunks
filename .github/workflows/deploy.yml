@@ -43,10 +43,11 @@ jobs:
             "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:app.tar.gz"
 
       # The app runs as the non-root `node` user (uid 1000). Before it starts,
-      # a throwaway container with no network hands any data files still owned
+      # a throwaway copy of the app container (same image and data volume as the
+      # server's compose file, whatever their names) hands any data files still owned
       # by root (from when the image ran as root) over to that user. It only
       # touches files that need it, so after the first deploy it does nothing.
       - name: Rebuild and restart on the VPS
         run: |
           ssh -i ~/.ssh/deploy_key "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
-            "rm -rf /opt/chipmunks/app && mkdir -p /opt/chipmunks/app && tar xzf ~/app.tar.gz -C /opt/chipmunks/app && cd /opt/chipmunks && docker compose build chipmunks && docker run --rm --network none --user 0:0 -v ryan-cloud-chipmunks_chipmunks_data:/var/data ryan-cloud-chipmunks:latest find /var/data ! -user 1000 -exec chown -h 1000:1000 {} + && docker compose up -d chipmunks && docker compose ps"
+            "rm -rf /opt/chipmunks/app && mkdir -p /opt/chipmunks/app && tar xzf ~/app.tar.gz -C /opt/chipmunks/app && cd /opt/chipmunks && docker compose build chipmunks && docker compose run --rm --no-deps --user 0:0 chipmunks sh -c 'find \"\${CHIPMUNKS_DATA_DIR:?}\" ! -user 1000 -exec chown -h 1000:1000 {} +' && docker compose up -d chipmunks && docker compose ps"
