@@ -19,8 +19,10 @@ ENV CHIPMUNKS_DATA_DIR=/var/data
 RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build --chown=node:node /app ./
 RUN mkdir -p /var/data && chown -R node:node /var/data
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 EXPOSE 3000
-ENTRYPOINT ["docker-entrypoint.sh"]
+# Run as the built-in non-root `node` user (uid 1000) from start to finish.
+# Older files in the data volume that are still owned by root are fixed at
+# deploy time by a throwaway container (see .github/workflows/deploy.yml),
+# so the app itself never needs root.
+USER node
 CMD ["npm", "start"]
