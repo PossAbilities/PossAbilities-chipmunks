@@ -9,6 +9,12 @@ updates:
       default-days: 7
   - package-ecosystem: "github-actions"
     directory: "/"
+    # The Digital Hub writes these and would undo Dependabot's changes, so the hub updates them.
+    exclude-paths:
+      - ".github/workflows/claude-hub-fix.yml"
+      - ".github/workflows/hub-audit.yml"
+      - ".github/workflows/hub-checks.yml"
+      - ".github/workflows/hub-security.yml"
     schedule:
       interval: "weekly"
     cooldown:
